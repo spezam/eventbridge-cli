@@ -35,6 +35,12 @@ func Test_dataFromFile(t *testing.T) {
 }
 
 func Test_dataFromSAM(t *testing.T) {
+	t.Run("preserves nested event pattern", func(t *testing.T) {
+		got, err := dataFromSAM("sam://testdata/template.yaml/BetaFunction")
+		require.NoError(t, err)
+		assert.JSONEq(t, `{"source":["beta"],"detail":{"channel":["web"]}}`, got)
+	})
+
 	const samYAML = `
 Resources:
   MyFunction:

@@ -6,7 +6,7 @@ import (
 	"path"
 	"strings"
 
-	"gopkg.in/yaml.v2"
+	"go.yaml.in/yaml/v4"
 )
 
 type samTemplate struct {
@@ -48,7 +48,7 @@ func dataFromSAM(sampath string) (string, error) {
 
 	// unmarshal SAM template
 	b := &samTemplate{}
-	if err := yaml.Unmarshal(content, b); err != nil {
+	if err := yaml.Load(content, b, yaml.WithV2Defaults()); err != nil {
 		return "", err
 	}
 
