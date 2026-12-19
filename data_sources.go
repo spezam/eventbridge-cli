@@ -47,8 +47,14 @@ func dataFromSAM(sampath string) (string, error) {
 	}
 
 	// unmarshal SAM template
+	var doc yaml.Node
+	if err := yaml.Load(content, &doc, yaml.WithV2Defaults()); err != nil {
+		return "", err
+	}
+	preserveSAMScalars(&doc)
+
 	b := &samTemplate{}
-	if err := yaml.Load(content, b, yaml.WithV2Defaults()); err != nil {
+	if err := doc.Load(b, yaml.WithV2Defaults()); err != nil {
 		return "", err
 	}
 
@@ -63,6 +69,29 @@ func dataFromSAM(sampath string) (string, error) {
 	}
 
 	return string(pattern), nil
+}
+
+// WithV2Defaults does not restore YAML v2 scalar resolution. Adjust values
+// before decoding so quoted strings and the original timestamp text survive.
+func preserveSAMScalars(n *yaml.Node) {
+	if n.Kind == yaml.ScalarNode && n.Style == 0 {
+		switch n.Value {
+		case "y", "Y", "yes", "Yes", "YES", "on", "On", "ON":
+			n.Tag, n.Value = "!!bool", "true"
+		case "n", "N", "no", "No", "NO", "off", "Off", "OFF":
+			n.Tag, n.Value = "!!bool", "false"
+		default:
+			if n.ShortTag() == "!!timestamp" {
+				n.Tag = "!!str"
+			}
+		}
+	}
+	for i, child := range n.Content {
+		if n.Kind == yaml.MappingNode && i%2 == 0 {
+			continue // Keep mapping keys intact.
+		}
+		preserveSAMScalars(child)
+	}
 }
 
 // convert map[any]any to map[string]any
