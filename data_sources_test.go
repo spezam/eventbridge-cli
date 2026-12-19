@@ -35,6 +35,12 @@ func Test_dataFromFile(t *testing.T) {
 }
 
 func Test_dataFromSAM(t *testing.T) {
+	t.Run("preserves nested event pattern", func(t *testing.T) {
+		got, err := dataFromSAM("sam://testdata/template.yaml/BetaFunction")
+		require.NoError(t, err)
+		assert.JSONEq(t, `{"source":["beta"],"detail":{"channel":["web"]}}`, got)
+	})
+
 	const samYAML = `
 Resources:
   MyFunction:
@@ -51,6 +57,9 @@ Resources:
                 - aws.ec2
               detail-type:
                 - EC2 Instance State-change Notification
+              detail:
+                enabled: [yes, NO, On, off, y, N, "yes", 'off', !!str yes]
+                day: [2026-12-19, 2026-12-19T13:45:00.123000Z, "2026-12-19"]
 `
 
 	t.Run("extracts event pattern from SAM template", func(t *testing.T) {
@@ -60,9 +69,15 @@ Resources:
 		require.NoError(t, err)
 
 		got, err := dataFromSAM("sam://" + tmplPath + "/MyFunction")
-		assert.NoError(t, err)
-		assert.Contains(t, got, "aws.ec2")
-		assert.Contains(t, got, "EC2 Instance State-change Notification")
+		require.NoError(t, err)
+		assert.JSONEq(t, `{
+			"source": ["aws.ec2"],
+			"detail-type": ["EC2 Instance State-change Notification"],
+			"detail": {
+				"enabled": [true, false, true, false, true, false, "yes", "off", "yes"],
+				"day": ["2026-12-19", "2026-12-19T13:45:00.123000Z", "2026-12-19"]
+			}
+		}`, got)
 	})
 
 	t.Run("missing template file returns error", func(t *testing.T) {

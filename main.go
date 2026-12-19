@@ -22,7 +22,7 @@ const namespace = "eventbridge-cli"
 func main() {
 	app := &cli.Command{
 		Name:     namespace,
-		Version:  "2.2.1",
+		Version:  "2.3.0",
 		Usage:    "AWS EventBridge cli",
 		Authors:  []any{"matteo ridolfi"},
 		Action:   run,
